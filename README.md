@@ -17,8 +17,8 @@ If you haven't installed Conda yet, follow these steps:
 ```bash
 bash Miniconda3-latest-Linux-x86_64.sh
 ```
-# Step 2: Create Conda Environment and Install Packages
-# Once Conda is installed, you can create a new environment and install the required packages. Here are example commands for creating the environment and installing packages:
+### Step 2: Create Conda Environment and Install Packages
+Once Conda is installed, you can create a new environment and install the required packages. Here are example commands for creating the environment and installing packages:
 
 ```bash
 # Create a new Conda environment
@@ -51,12 +51,11 @@ cd /path/to/db_bowtie2
 wget https://genome-idx.s3.amazonaws.com/bt/GRCh38_noalt_as.zip
 unzip GRCh38_noalt_as.zip
 ```
-# Unpack the downloaded database to a suitable location, and remember the path to this location.
-
+Unpack the downloaded database to a suitable location, and remember the path to this location.
 
 <figure>
-<img src="./man/ITMtools-workflow.png" alt="ITMtools logo" />
-<figcaption aria-hidden="true">ITMtools logo</figcaption>
+<img src="./man/ITMtools-workflow.png" alt="ITMtools workflow" />
+<figcaption aria-hidden="true">ITMtools workflow</figcaption>
 </figure>
 
 
