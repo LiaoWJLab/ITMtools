@@ -55,7 +55,13 @@ Unpack the downloaded database to a suitable location, and remember the path to 
 
 ## Tutoral of ITMtools
 
+<figure>
+<img src="./man/ITMtools-workflow.png" alt="ITMtools workflow" />
+<figcaption aria-hidden="true">ITMtools workflow</figcaption>
+</figure>
+
 ### Batch mode
+ITMtools_multiple_samples2.py和
 ```bash
 bash
 conda activate itm
@@ -105,6 +111,25 @@ python $path_itmtools/ITMtools_multiple_samples2.py \
 ```
 
 ```bash
+# 针对某个特定的样本进行，需要指定sample_id
+python $path_itmtools/ITMtools_single_sample2.py \
+    --sample_id "ERR2497987" \
+    --path1_fastq $path1_fastq \
+    --path2_fastp $path2_fastp \
+    --num_threads 32 \
+    --path3_hr $path3_hr \
+    --path4_ku1 $path4_ku1 \
+    --path5_mr $path5_mr \
+    --path6_ku2 $path6_ku2 \
+    --path7_bracken $path7_bracken \
+    --db_bowtie2 $db_bowtie2 \
+    --db_ku $db_ku \
+    --itm_path $path_itmtools \
+    --force  # 如果设置了会强制执行所有步骤
+```
+
+合并所有的结果文件
+```bash
 # Set paths
 path6_ku2="/home/data/project/PRJEB25780/06-ku2" \
 path8_mpa="/home/data/project/PRJEB25780/08-merge_data" \
@@ -139,6 +164,7 @@ python $path_itmtools/get_data_summary.py \
 ```
 
 
+简单来说分成5个步骤，下面的代码是将5个步骤分开执行，这样可以将计算资源最大化利用，如果样本量较大时，是最快速的比对方式。因为每个function都有可以调节线程和运行样本数量的参数。
 ```bash
 # Step 1: FASTQ Quality Control
 # Perform quality control on the raw FASTQ files using step1_fastq_qc.py script.
@@ -231,13 +257,6 @@ python $path_itmtools/step5_kraken2_bvf.py \
     --batch_size 3
 
 ```
-
-
-<figure>
-<img src="./man/ITMtools-workflow.png" alt="ITMtools workflow" />
-<figcaption aria-hidden="true">ITMtools workflow</figcaption>
-</figure>
-
 
 ## References
 
