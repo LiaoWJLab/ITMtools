@@ -1,0 +1,30 @@
+
+
+library(usethis)
+library(devtools)
+library(roxygen2)
+
+############################
+
+help("use_gpl3_license")
+usethis:: use_gpl3_license()
+############################
+
+
+
+use_gpl3_license()
+
+#' @重新生成NAMESPACE
+# use_namespace()
+use_readme_rmd()
+use_build_ignore("README.Rmd")
+use_git_ignore("README.Rmd")
+
+
+dir()
+#' @不推送和build的内容
+use_build_ignore("1-building-ITMtools.R")
+use_git_ignore("1-building-ITMtools.R")
+
+use_build_ignore("README.Rmd")
+use_git_ignore("README.Rmd")

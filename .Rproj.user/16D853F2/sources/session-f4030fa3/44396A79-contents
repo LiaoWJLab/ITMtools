@@ -1,0 +1,172 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.path = "man/figures/",
+  out.width = "100%"
+)
+```
+
+# ITMtools
+
+ITMtools is an R package to predict the effectiveness of immunotherapy in patients with NSCLC.
+
+## 1.Introduction
+  1.ITMtools was designed to predict the response to immunotherapy in patients with NSCLC.
+  2.This package consists a random survival model based on expression profiles of 50 genes, which were selected through univariate Cox regression and subgroup analysis.
+  3.This package provides functions for different scenarios and allows visual assessment to determine whether patients are suitable for immunotherapy.
+
+## 2.Installation
+It is essential that you have R 3.6.3 or above already installed on your computer or server. Before installing ITMtools, please install all dependencies by executing the following command in R console:
+
+The dependencies includes`IOBR`,`crayon`,`ggplot2`,`randomForest`,`randomForestSRC`.
+
+
+#### Graphical abstract for construction and clinical application of ITMtools
+![ITMtools logo](./man/figures/ITMtools-workflow.png)
+
+```{r installation, warning=FALSE, message=FALSE}
+if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+depens<-c( "crayon", "ggplot2", "randomForest", "randomForestSRC")
+for(i in 1:length(depens)){
+  depen<-depens[i]
+  if (!requireNamespace(depen, quietly = TRUE))   BiocManager::install(depen,update = FALSE)
+}
+if (!requireNamespace("IOBR", quietly = TRUE))  devtools::install_github("IOBR/IOBR")
+```
+
+Then, you can start to install IOBR from github by typing the following code into your R session:
+```{r warning=FALSE}
+if (!requireNamespace("ITMtools", quietly = TRUE))
+  remotes::install_github("LiaoWJLab/ITMtools")
+```
+
+Load the IOBR package in your R session after the installation is complete:
+```{r message=FALSE, warning=FALSE}
+library(ITMtools)
+library(IOBR)
+library(tidyverse)
+```
+
+## 3.Usage
+
+### Obtain dataset from TCGA using UCSCXenaTools R package.
+For transcriptome data of TCGA data sets, we strongly recommend user to use UCSCXenaTools R package. Here, we download counts data of TCGA-LUAD from UCSC using UCSCXenaTools R package
+
+```{r, eval=FALSE}
+if (!requireNamespace("UCSCXenaTools", quietly = TRUE))
+    BiocManager::install("UCSCXenaTools")
+library(UCSCXenaTools)
+
+eset<-XenaGenerate(subset = XenaCohorts =="GDC TCGA Lung Adenocarcinoma (LUAD)") %>%
+  XenaFilter(filterDatasets    = "TCGA-LUAD.htseq_counts.tsv") %>%
+  XenaQuery() %>%
+  XenaDownload() %>%
+  XenaPrepare()
+```
+
+```{r, message=FALSE, warning=FALSE}
+eset<- readr::read_tsv("TCGA-LUAD.htseq_counts.tsv.gz")
+# Remove the version numbers in Ensembl ID.
+eset$Ensembl_ID<-substring(eset$Ensembl_ID, 1, 15)
+eset<-column_to_rownames(eset, var = "Ensembl_ID")
+# Revert back to original format because the data from UCSC was log2(x+1)transformed.
+eset<-(2^eset)-1
+head(eset[1:5,1:5])
+
+#remove normal sample of TCGA-LUAD
+eset<- eset[,!substring(colnames(eset), 14,16)=="11A"]
+colnames(eset)<- substring(colnames(eset), 1,12)
+summary(duplicated(colnames(eset)))
+eset<- eset[,!duplicated(colnames(eset))]
+```
+
+### Transform count data to TPM using [IOBR package](https://iobr.github.io/book/).
+```{r}
+eset_tpm <- count2tpm(countMat = eset, idType = "Ensembl")
+#using phenotype data derived from TCGA paper [https://pubmed.ncbi.nlm.nih.gov/34019806/]
+data(pdata_luad)
+summary(pdata_luad$ID%in%colnames(eset))
+```
+
+### Annotating genes in expression matrix and remove duplicate genes using [IOBR package](https://iobr.github.io/book/).
+```{r}
+eset <- anno_eset(eset = eset, annotation = anno_grch38, probe = "id", symbol = "symbol")
+```
+
+## Calculate ITMtools score of TCGA-LUAD samples
+
+```{r, message=FALSE, warning=FALSE}
+res      <-  ITMtools_model(eset       = eset,
+                        pdata      = pdata_luad,
+                        id_pdata   = "ID",
+                        scale      = TRUE)
+res <- res$score
+```
+
+```{r}
+p1<- ggplot(res, aes(x= ITMtools)) +
+  geom_histogram(bins = 30, colour = "grey", alpha = 0.5)+
+  design_mytheme(axis_angle = 0)+
+  scale_fill_manual(values = palettes(palette = "jco", show_col = FALSE))
+```
+
+
+```{r, fig.width=13, fig.height=7, message=FALSE, warning=FALSE}
+library(survminer)
+res<- best_cutoff(pdata = res, time = "os_time", status = "os_status", variable = "ITMtools", PrintResult = FALSE)
+
+# help("surv_group")
+p2<- surv_group(
+  input_pdata     = res,
+  target_group    = "ITMtools_binary",
+  levels          = c("High", "Low"),
+  reference_group = "High",
+  project         = "TCGA-LUAD",
+  time            = "os_time",
+  status          = "os_status",
+  time_type       = "day",
+  break_month     = "auto",
+  cols            = NULL,
+  palette         = "jama",
+  mini_sig        = "",
+  save_path       = paste0("man/figures"))
+
+p1+p2
+```
+
+
+```{r, message=FALSE, results='hide',warning=FALSE, fig.show='hide'}
+tme<- calculate_sig_score(eset = eset_tpm, pdata = res, signature = signature_collection, method = "PCA", adjust_eset = TRUE)
+# colnames(tme)
+p1<- sig_box(data = tme, signature = "CD_8_T_effector", variable = "ITMtools_binary", palette = "jama")
+p2<- sig_box(data = tme, signature = "Nature_metabolism_Hypoxia", variable = "ITMtools_binary", palette = "jama")
+p3<- sig_box(data = tme, signature = "Ferroptosis", variable = "ITMtools_binary", palette = "jama")
+p4<- sig_box(data = tme, signature = "Glutathione_Metabolism", variable = "ITMtools_binary", palette = "jama")
+```
+
+Combination of plots
+```{r, fig.width = 13, fig.height = 6}
+if (!requireNamespace("patchwork", quietly = TRUE)) install.packages("patchwork")
+library(patchwork)
+p<-(p1|p2|p3|p4)
+p + plot_annotation(tag_levels = 'A')
+```
+
+
+References
+---------
+1.Zeng D, Fang Y, Chen G, ..., Liao W; Construction of An Artificial Intelligence model for Predicting NSCLC immunotherapy Response: Results from OAK, POPLAR and ORIENT-11 trials. (2023) *Under Review*.
+
+
+Reporting bugs
+---------
+Please report bugs to the [Github issues page](https://github.com/LiaoLab/ITMtools/issues)
+
+E-mail any questions to dongqiangzeng0808@gmail.com
