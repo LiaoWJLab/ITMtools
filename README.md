@@ -53,6 +53,186 @@ unzip GRCh38_noalt_as.zip
 ```
 Unpack the downloaded database to a suitable location, and remember the path to this location.
 
+## Tutoral of ITMtools
+
+### Batch mode
+```bash
+bash
+conda activate itm
+path1_fastq="/home/data/project/PRJEB25780/01-fastq" \
+path2_fastp="/home/data/project/PRJEB25780/02-fastp" \
+path3_hr="/home/data/project/PRJEB25780/03-hr" \
+path4_ku1="/home/data/project/PRJEB25780/04-ku" \
+path5_mr="/home/data/project/PRJEB25780/05-mr" \
+path6_ku2="/home/data/project/PRJEB25780/06-ku2" \
+path7_bracken="/home/data/project/PRJEB25780/07-bracken" \
+path8_mpa="/home/data/project/PRJEB25780/08-merge_data" \
+path_itmtools="/home/data/project/biosoft/ITMtools"
+db_ku="/home/data/project/biosoft/db/k2ppf/" \
+db_bowtie2="/home/data/project/biosoft/humanGenomic/bowtie2/GRCh38_noalt_as"
+
+# 每个样本执行完5个步骤后再进入下一个样本
+python $path_itmtools/ITMtools_multiple_samples2.py \
+    --path1_fastq $path1_fastq \
+    --path2_fastp $path2_fastp \
+    --num_threads 32 \
+    --path3_hr $path3_hr \
+    --path4_ku1 $path4_ku1 \
+    --path5_mr $path5_mr \
+    --path6_ku2 $path6_ku2 \
+    --path7_bracken $path7_bracken \
+    --db_bowtie2 $db_bowtie2 \
+    --db_ku $db_ku \
+    --itm_path $path_itmtools
+
+```
+
+```bash
+# 每个步骤的每个样本执行完再进入下一个批次
+python $path_itmtools/ITMtools_multiple_samples2.py \
+    --path1_fastq $path1_fastq \
+    --path2_fastp $path2_fastp \
+    --num_threads 32 \
+    --path3_hr $path3_hr \
+    --path4_ku1 $path4_ku1 \
+    --path5_mr $path5_mr \
+    --path6_ku2 $path6_ku2 \
+    --path7_bracken $path7_bracken \
+    --db_bowtie2 $db_bowtie2 \
+    --db_ku $db_ku \
+    --itm_path $path_itmtools \
+    --batch
+```
+
+```bash
+# Set paths
+path6_ku2="/home/data/project/PRJEB25780/06-ku2" \
+path8_mpa="/home/data/project/PRJEB25780/08-merge_data" \
+path_itmtools="/home/data/project/biosoft/ITMtools"
+
+# Execute merging
+python $path_itmtools/step6_merge_count2mpa.py \
+    --path6_ku2 $path6_ku2 \
+    --path8_mpa $path8_mpa \
+    --itm_path $path_itmtools
+```
+
+```bash
+# Get Data Size and Save to CSV
+# Finally, get the data size and save it to a CSV file using get_data_summary.py script.
+
+# Set paths
+path2_fastp="/home/data/project/PRJEB25780/02-fastp" \
+path3_hr="/home/data/project/PRJEB25780/03-hr" \
+path5_mr="/home/data/project/PRJEB25780/05-mr" \
+path6_ku2="/home/data/project/PRJEB25780/06-ku2" \
+path8_mpa="/home/data/project/PRJEB25780/08-merge_data" \
+path_itmtools="/home/data/project/biosoft/ITMtools"
+
+# Execute size calculation and save to CSV
+python $path_itmtools/get_data_summary.py \
+    --path2_fastp $path2_fastp \
+    --path3_hr $path3_hr \
+    --path5_mr $path5_mr \
+    --path6_ku2 $path6_ku2 \
+    --out_dir $path8_mpa
+```
+
+
+```bash
+# Step 1: FASTQ Quality Control
+# Perform quality control on the raw FASTQ files using step1_fastq_qc.py script.
+
+bash
+conda activate rna
+
+# Set paths
+path1_fastq="/home/data/project/PRJEB25780/01-fastq" \
+path2_fastp="/home/data/project/PRJEB25780/02-fastp" \
+path_itmtools="/home/data/project/biosoft/ITMtools"
+
+# Execute QC
+python $path_itmtools/step1_fastq_qc.py \
+    --path1_fastq $path1_fastq \
+    --path2_fastp $path2_fastp
+
+
+# Step 2: Remove Host Reads
+# Remove host reads using step2_remove_host_reads.py script.
+
+# Set paths
+path2_fastp="/home/data/project/PRJEB25780/02-fastp" \
+path3_hr="/home/data/project/PRJEB25780/03-hr" \
+path_itmtools="/home/data/project/biosoft/ITMtools" \
+db_bowtie2="/home/data/project/biosoft/humanGenomic/bowtie2/GRCh38_noalt_as"
+
+# Execute host read removal
+python $path_itmtools/step2_remove_host_reads.py \
+    --path2_fastp $path2_fastp \
+    --path3_hr $path3_hr \
+    --db_bowtie2 $db_bowtie2 \
+    --num_threads 8
+
+
+# Step 3: Kraken2 Classification
+# Perform Kraken2 classification using step3_kraken2.py script.
+
+# Set paths
+path3_hr="/home/data/project/PRJEB25780/03-hr" \
+db_ku="/home/data/project/biosoft/db/k2ppf/" \
+path4_ku1="/home/data/project/PRJEB25780/04-ku"
+
+# Execute Kraken2 classification
+python $path_itmtools/step3_kraken2.py \
+    --path3_hr $path3_hr \
+    --db_ku $db_ku \
+    --path4_ku1 $path4_ku1 \
+    --num_threads 8 \
+    --batch_size 3
+
+
+# Step 4: Extract Microbiome Reads
+# Extract microbiome reads from host-removed sequences using step4_extract_microbiome_reads.py script.
+
+
+# Set paths
+path3_hr="/home/data/project/PRJEB25780/03-hr" \
+path4_ku1="/home/data/project/PRJEB25780/04-ku" \
+path5_mr="/home/data/project/PRJEB25780/05-mr" \
+path_itmtools="/home/data/project/biosoft/ITMtools"
+
+# Execute extraction
+python $path_itmtools/step4_extract_microbiome_reads.py \
+    --path3_hr $path3_hr \
+    --path4_ku1 $path4_ku1 \
+    --path5_mr $path5_mr \
+    --itm_path $path_itmtools \
+    --batch_size 3
+
+
+# Step 5: Post-process Kraken2 Classification Results
+# Post-process Kraken2 classification results using step5_kraken2_bvf.py script.
+
+# Set paths
+path5_mr="/home/data/project/PRJEB25780/05-mr" \
+path6_ku2="/home/data/project/PRJEB25780/06-ku2" \
+path7_bracken="/home/data/project/PRJEB25780/07-bracken" \
+db_ku="/home/data/project/biosoft/db/k2ppf/" \
+path_itmtools="/home/data/project/biosoft/ITMtools"
+
+# Execute post-processing
+python $path_itmtools/step5_kraken2_bvf.py \
+    --path5_mr $path5_mr \
+    --path6_ku2 $path6_ku2 \
+    --path7_bracken $path7_bracken \
+    --db_ku $db_ku \
+    --itm_path $path_itmtools \
+    --num_threads 8 \
+    --batch_size 3
+
+```
+
+
 <figure>
 <img src="./man/ITMtools-workflow.png" alt="ITMtools workflow" />
 <figcaption aria-hidden="true">ITMtools workflow</figcaption>
