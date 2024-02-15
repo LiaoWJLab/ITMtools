@@ -221,22 +221,41 @@ def step5_kraken2_bvf(sample_id, path5_mr, path6_ku2, path7_bracken, db_ku, itm_
     subprocess.run(["bracken", "-d", db_ku, "-i", kraken_report, "-o", bracken_output_f, "-r", "100", "-l", "F", "-t", "2"])
     subprocess.run(["bracken", "-d", db_ku, "-i", kraken_report, "-o", bracken_output_o, "-r", "100", "-l", "O", "-t", "2"])
     
-   
+
     # Calculate alpha diversity
     diversity_output_s = os.path.join(path7_bracken, f"{sample_id}.diversity.s.txt")
-    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_s, "-a", "Sh", ">", diversity_output_s])
-    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_s, "-a", "BP", ">>", diversity_output_s])
-    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_s, "-a", "Si", ">>", diversity_output_s])
-    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_s, "-a", "ISi", ">>", diversity_output_s])
-    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_s, "-a", "F", ">>", diversity_output_s])
+    with open(diversity_output_s, "w") as f:
+     subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_s, "-a", "Sh"], stdout=f)
+
+    with open(diversity_output_s, "a") as f:
+      subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_s, "-a", "BP"], stdout=f)
+
+    with open(diversity_output_s, "a") as f:
+      subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_s, "-a", "Si"], stdout=f)
+
+    with open(diversity_output_s, "a") as f:
+      subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_s, "-a", "ISi"], stdout=f)
+
+    with open(diversity_output_s, "a") as f:
+      subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_s, "-a", "F"], stdout=f)
 
     # Calculate alpha diversity
     diversity_output_g = os.path.join(path7_bracken, f"{sample_id}.diversity.g.txt")
-    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_g, "-a", "Sh", ">", diversity_output_g])
-    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_g, "-a", "BP", ">>", diversity_output_g])
-    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_g, "-a", "Si", ">>", diversity_output_g])
-    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_g, "-a", "ISi", ">>", diversity_output_g])
-    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_g, "-a", "F", ">>", diversity_output_g])
+    with open(diversity_output_g, "w") as f:
+      subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_g, "-a", "Sh"], stdout=f)
+
+    with open(diversity_output_g, "a") as f:
+      subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_g, "-a", "BP"], stdout=f)
+
+    with open(diversity_output_g, "a") as f:
+      subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_g, "-a", "Si"], stdout=f)
+
+    with open(diversity_output_g, "a") as f:
+      subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_g, "-a", "ISi"], stdout=f)
+
+    with open(diversity_output_g, "a") as f:
+      subprocess.run(["python", os.path.join(itm_path, "itm_helper", "alpha_diversity.py"), "-f", bracken_output_g, "-a", "F"], stdout=f)
+
 
 def ITMtools_single_sample(sample_id, path1_fastq, path2_fastp, path3_hr, path4_ku1, path5_mr, path6_ku2, path7_bracken,
                            db_bowtie2, db_ku, itm_path, num_threads=8, suffix1="_1.fastq.gz", force=False):
