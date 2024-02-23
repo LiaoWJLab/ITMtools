@@ -43,12 +43,13 @@ def step4_extract_microbiome_reads(path3_hr, path4_ku1, path5_mr, itm_path, batc
 
     print("   ")
     print_colorful_message("#########################################################", "blue")
-    print_colorful_message("## Identifing Intratumoral Microbiome using ITMtools  ##", "cyan")
-    print_colorful_message("If you encounter any issues, please report them at ", "cyan")
+    print_colorful_message(" ITMtools: Identifing Intratumoral Microbiome pipeline ", "cyan")
+    print_colorful_message(" If you encounter any issues, please report them at ", "cyan")
     print_colorful_message(" https://github.com/LiaoWJLab/ITMtools/issues ", "cyan")
     print_colorful_message("#########################################################", "blue")
     print(" Author: Dongqiang Zeng, Qianqian Mao ")
     print(" Email: interlaken@smu.edu.cn ")
+    print_colorful_message("#########################################################", "blue")
     print("   ")
 
     # Create the output directory if it does not exist

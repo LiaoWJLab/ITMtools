@@ -44,12 +44,13 @@ def step3_kraken2(path3_hr, path4_ku1, db_ku, itm_path, num_threads=8, batch_siz
     """
     print("   ")
     print_colorful_message("#########################################################", "blue")
-    print_colorful_message("## Identifing Intratumoral Microbiome using ITMtools  ##", "cyan")
-    print_colorful_message("If you encounter any issues, please report them at ", "cyan")
+    print_colorful_message(" ITMtools: Identifing Intratumoral Microbiome pipeline ", "cyan")
+    print_colorful_message(" If you encounter any issues, please report them at ", "cyan")
     print_colorful_message(" https://github.com/LiaoWJLab/ITMtools/issues ", "cyan")
     print_colorful_message("#########################################################", "blue")
     print(" Author: Dongqiang Zeng, Qianqian Mao ")
     print(" Email: interlaken@smu.edu.cn ")
+    print_colorful_message("#########################################################", "blue")
     print("   ")
 
     # Create the output directory if it does not exist
@@ -94,7 +95,8 @@ def step3_kraken2(path3_hr, path4_ku1, db_ku, itm_path, num_threads=8, batch_siz
                                 "--use-names", "--output", output_file, "--paired", input_fq1, input_fq2])
                 # Process Kraken report to a more readable format
                 print("Processing Kraken report...")
-                subprocess.run(["cut", "-f1-3,6-8", report, ">", report_std])
+                subprocess.run(f"cut -f1-3,6-8 {report} > {report_std}", shell=True)
+                # subprocess.run(["cut", "-f1-3,6-8", report, "-d", "\t"], stdout=open(report_std, "w"), shell=True)
                 # Convert Kraken report to MPA format
                 print("Converting Kraken report to MPA format...")
                 subprocess.run(["python", os.path.join(itm_path, "itm_helper", "kreport2mpa.py"), "-r", report_std, "-o", mpa_output])

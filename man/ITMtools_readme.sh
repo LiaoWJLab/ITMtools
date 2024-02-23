@@ -222,7 +222,7 @@ python $path_itmtools/ITMtools_multiple_samples2.py \
     --path7_bracken $path7_bracken \
     --db_bowtie2 $db_bowtie2 \
     --db_ku $db_ku \
-    --itm_path $path_itmtools \
+    --itm_path $path_itmtools
 
 # 每个步骤的每个样本执行完再进入下一个批次
 python $path_itmtools/ITMtools_multiple_samples2.py \

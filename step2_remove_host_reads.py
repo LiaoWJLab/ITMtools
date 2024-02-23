@@ -36,7 +36,8 @@ def process_sample(file, path2_fastp, path3_hr, db_bowtie2, suffix1, num_threads
     """
     try:
         filename_no_extension = file[:-len(suffix1)]
-        sample_id = filename_no_extension.split("_")[0]
+        sample_id = filename_no_extension
+        # sample_id = filename_no_extension.split("_")[0]
         output = f"{sample_id}_host_remove"
         output_R1 = f"{output}_R1.fastq.gz"
         output_R2 = f"{output}_R2.fastq.gz"
@@ -76,12 +77,13 @@ def step2_remove_host_reads(path2_fastp, path3_hr, db_bowtie2, suffix1="_1.fastq
 
     print("   ")
     print_colorful_message("#########################################################", "blue")
-    print_colorful_message("## Identifing Intratumoral Microbiome using ITMtools  ##", "cyan")
+    print_colorful_message(" ITMtools: Identifing Intratumoral Microbiome pipeline ", "cyan")
     print_colorful_message(" If you encounter any issues, please report them at ", "cyan")
     print_colorful_message(" https://github.com/LiaoWJLab/ITMtools/issues ", "cyan")
     print_colorful_message("#########################################################", "blue")
     print(" Author: Dongqiang Zeng, Qianqian Mao ")
     print(" Email: interlaken@smu.edu.cn ")
+    print_colorful_message("#########################################################", "blue")
     print("   ")
 
     print(" >>> Step-2 Remove host gene reads...  ")

@@ -290,6 +290,7 @@ def ITMtools_single_sample(sample_id, path1_fastq, path2_fastp, path3_hr, path4_
     print_colorful_message("#########################################################", "blue")
     print(" Author: Dongqiang Zeng, Qianqian Mao ")
     print(" Email: interlaken@smu.edu.cn ")
+    print_colorful_message("#########################################################", "blue")
     print("   ")
 
 
