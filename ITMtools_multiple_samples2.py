@@ -245,10 +245,12 @@ def ITMtools_multiple_samples(path1_fastq, path2_fastp, path3_hr, path4_ku1, pat
 
     print("   ")
     print_colorful_message("#########################################################", "blue")
-    print_colorful_message("## Identifing Intratumoral Microbiome usging ITMtools  ##", "cyan")
+    print_colorful_message("## Identifing Intratumoral Microbiome using ITMtools  ##", "cyan")
     print_colorful_message(" If you encounter any issues, please report them at ", "cyan")
     print_colorful_message(" https://github.com/LiaoWJLab/ITMtools/issues ", "cyan")
     print_colorful_message("#########################################################", "blue")
+    print(" Author: Dongqiang Zeng, Qianqian Mao ")
+    print(" Email: interlaken@smu.edu.cn ")
     print("   ")
 
     sample_list = []

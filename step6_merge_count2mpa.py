@@ -16,6 +16,18 @@ def step6_merge_count2mpa(path6_ku2, path8_mpa, itm_path):
     # Create output directories if they do not exist
     os.makedirs(path8_mpa, exist_ok=True)
 
+
+    print("   ")
+    print_colorful_message("#########################################################", "blue")
+    print_colorful_message("## Identifing Intratumoral Microbiome using ITMtools  ##", "cyan")
+    print_colorful_message(" If you encounter any issues, please report them at ", "cyan")
+    print_colorful_message(" https://github.com/LiaoWJLab/ITMtools/issues ", "cyan")
+    print_colorful_message("#########################################################", "blue")
+    print(" Author: Dongqiang Zeng, Qianqian Mao ")
+    print(" Email: interlaken@smu.edu.cn ")
+    print("   ")
+
+
     # Combine standard MPA files
     mpa_std_files = [file for file in os.listdir(path6_ku2) if file.lower().endswith("mpa.std.txt")]
     if mpa_std_files:

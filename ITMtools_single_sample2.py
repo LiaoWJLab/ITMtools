@@ -44,11 +44,14 @@ def step1_fastq_qc(sample_id, path1_fastq, path2_fastp, num_threads=8, suffix1="
     """
     # Create the output directory if it does not exist
     os.makedirs(path2_fastp, exist_ok=True)
+
     forward_file = os.path.join(path1_fastq, f"{sample_id}{suffix1}")
     reverse_file = os.path.join(path1_fastq, f"{forward_file.replace(suffix1, '_2.fastq.gz')}")
     output_forward = os.path.join(path2_fastp, f"{sample_id}_1.fastq.gz")
     output_reverse = os.path.join(path2_fastp, f"{sample_id}_2.fastq.gz")
     task_file = os.path.join(path2_fastp, f"{sample_id}.task.complete")
+
+    
 
     if not force and os.path.exists(output_forward) and os.path.exists(output_reverse) and os.path.exists(task_file):
         print(f"Skipped: {forward_file}")
@@ -281,11 +284,14 @@ def ITMtools_single_sample(sample_id, path1_fastq, path2_fastp, path3_hr, path4_
     
     print("   ")
     print_colorful_message("#########################################################", "blue")
-    print_colorful_message("## Identifing Intratumoral Microbiome usging ITMtools  ##", "cyan")
-    print_colorful_message("If you encounter any issues, please report them at ", "cyan")
+    print_colorful_message("## Identifing Intratumoral Microbiome using ITMtools  ##", "cyan")
+    print_colorful_message(" If you encounter any issues, please report them at ", "cyan")
     print_colorful_message(" https://github.com/LiaoWJLab/ITMtools/issues ", "cyan")
     print_colorful_message("#########################################################", "blue")
+    print(" Author: Dongqiang Zeng, Qianqian Mao ")
+    print(" Email: interlaken@smu.edu.cn ")
     print("   ")
+
 
     print_colorful_message(f">>>=== Processing sample {sample_id}", "red")
 

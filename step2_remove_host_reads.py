@@ -76,10 +76,12 @@ def step2_remove_host_reads(path2_fastp, path3_hr, db_bowtie2, suffix1="_1.fastq
 
     print("   ")
     print_colorful_message("#########################################################", "blue")
-    print_colorful_message("## Identifing Intratumoral Microbiome usging ITMtools  ##", "cyan")
+    print_colorful_message("## Identifing Intratumoral Microbiome using ITMtools  ##", "cyan")
     print_colorful_message(" If you encounter any issues, please report them at ", "cyan")
     print_colorful_message(" https://github.com/LiaoWJLab/ITMtools/issues ", "cyan")
     print_colorful_message("#########################################################", "blue")
+    print(" Author: Dongqiang Zeng, Qianqian Mao ")
+    print(" Email: interlaken@smu.edu.cn ")
     print("   ")
 
     print(" >>> Step-2 Remove host gene reads...  ")

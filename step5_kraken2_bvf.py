@@ -1,6 +1,7 @@
 import os
 import subprocess
 import argparse
+import random
 
 def print_colorful_message(message, color):
     """
@@ -28,7 +29,7 @@ def print_colorful_message(message, color):
     print(colored_message)
     
 
-def step5_kraken2_bvf(path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_threads=8, batch_size=1):
+def step5_kraken2_bvf(path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_threads=8, batch_size=1, force=False):
     """
     Perform taxonomic classification using Kraken2 for report.
     
@@ -43,17 +44,21 @@ def step5_kraken2_bvf(path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_t
         itm_path (str): Path to ITMtools.
         num_threads (int): Number of threads.
         batch_size (int): Number of samples to process simultaneously. Default is 1.
+        force (bool): When True, forces the execution of the downstream Kraken2 process even if output files already exist.
 
     """
 
     print("   ")
     print_colorful_message("#########################################################", "blue")
-    print_colorful_message("## Identifing Intratumoral Microbiome usging ITMtools  ##", "cyan")
-    print_colorful_message("If you encounter any issues, please report them at ", "cyan")
+    print_colorful_message("## Identifing Intratumoral Microbiome using ITMtools  ##", "cyan")
+    print_colorful_message(" If you encounter any issues, please report them at ", "cyan")
     print_colorful_message(" https://github.com/LiaoWJLab/ITMtools/issues ", "cyan")
     print_colorful_message("#########################################################", "blue")
+    print(" Author: Dongqiang Zeng, Qianqian Mao ")
+    print(" Email: interlaken@smu.edu.cn ")
     print("   ")
 
+    print(" >>> Perform taxonomic classification using Kraken2...")
     # Create output directories if they do not exist
     os.makedirs(path6_ku2, exist_ok=True)
     os.makedirs(path7_bracken, exist_ok=True)
@@ -61,6 +66,7 @@ def step5_kraken2_bvf(path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_t
     # Get list of microbiome reads files
     mr_files = [file for file in os.listdir(path5_mr) if file.endswith("_mr_1.fastq")]
     total_files = len(mr_files)
+    random.shuffle(mr_files)  # Shuffle the list of files
     current_file = 0
     
     # Group files into batches based on batch_size
@@ -81,8 +87,8 @@ def step5_kraken2_bvf(path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_t
             kraken_report = os.path.join(path6_ku2, f"{sample_id}.kraken.report.txt")
             kraken_out = os.path.join(path6_ku2, f"{sample_id}.kraken.output.txt")
             
-            if os.path.exists(kraken_out):
-                print(f"Skipping sample {sample_id} as Kraken2 output already exists.")
+            if os.path.exists(kraken_out) and not force:
+                print(f" >>>=== Skipping sample {sample_id} as Kraken2 output already exists.")
                 continue
             
             # Run Kraken2
@@ -91,9 +97,11 @@ def step5_kraken2_bvf(path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_t
             
             # Convert Kraken report to MPA format
             kraken_report_std = os.path.join(path6_ku2, f"{sample_id}.kraken.report.std.txt")
-            subprocess.run(["cut", "-f1-3,6-8", kraken_report, ">", kraken_report_std])
+            with open(kraken_report_std, "w") as f:
+                subprocess.run(["cut", "-f1-3,6-8", kraken_report], stdout=f)
             mpa_output_std = os.path.join(path6_ku2, f"{sample_id}.kraken.mpa.std.txt")
-            subprocess.run(["python", os.path.join(itm_path, "itm_helper", "kreport2mpa.py"), "-r", kraken_report_std, "-o", mpa_output_std])
+            with open(mpa_output_std, "w") as f:
+                subprocess.run(["python", os.path.join(itm_path, "itm_helper", "kreport2mpa.py"), "-r", kraken_report_std, "-o", mpa_output_std], stdout=f)
             
             # Run Bracken for abundance estimation
             bracken_output_g = os.path.join(path7_bracken, f"{sample_id}.g.bracken")
@@ -109,16 +117,19 @@ def step5_kraken2_bvf(path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_t
             diversity_output_g = os.path.join(path7_bracken, f"{sample_id}.diversity.g.txt")
             diversity_output_s = os.path.join(path7_bracken, f"{sample_id}.diversity.s.txt")
             itm_path2 = os.path.join(itm_path, "itm_helper")
-            subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_g, "-a", "Sh", ">>", diversity_output_g])
-            subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_g, "-a", "BP", ">>", diversity_output_g])
-            subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_g, "-a", "Si", ">>", diversity_output_g])
-            subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_g, "-a", "ISi", ">>", diversity_output_g])
-            subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_g, "-a", "F", ">>", diversity_output_g])
-            subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_s, "-a", "Sh", ">", diversity_output_s])
-            subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_s, "-a", "BP", ">>", diversity_output_s])
-            subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_s, "-a", "Si", ">>", diversity_output_s])
-            subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_s, "-a", "ISi", ">>", diversity_output_s])
-            subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_s, "-a", "F", ">>", diversity_output_s])
+
+            with open(diversity_output_g, "a") as f:
+                subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_g, "-a", "Sh"], stdout=f)
+                subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_g, "-a", "BP"], stdout=f)
+                subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_g, "-a", "Si"], stdout=f)
+                subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_g, "-a", "ISi"], stdout=f)
+                subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_g, "-a", "F"], stdout=f)
+            with open(diversity_output_s, "a") as f:
+                subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_s, "-a", "Sh"], stdout=f)
+                subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_s, "-a", "BP"], stdout=f)
+                subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_s, "-a", "Si"], stdout=f)
+                subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_s, "-a", "ISi"], stdout=f)
+                subprocess.run(["python", os.path.join(itm_path2, "alpha_diversity.py"), "-f", bracken_output_s, "-a", "F"], stdout=f)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Step 5: Taxonomic classification using Kraken2 for report")
@@ -129,7 +140,8 @@ if __name__ == "__main__":
     parser.add_argument("--itm_path", type=str, help="Path to ITMtools")
     parser.add_argument("--num_threads", type=int, default=8, help="Number of threads")
     parser.add_argument("--batch_size", type=int, default=1, help="Number of samples to process simultaneously")
+    parser.add_argument("--force", action="store_true", help="Force execution of downstream Kraken2 process")
     args = parser.parse_args()
 
     # Call the function with provided arguments
-    step5_kraken2_bvf(args.path5_mr, args.path6_ku2, args.path7_bracken, args.db_ku, args.itm_path, args.num_threads, args.batch_size)
+    step5_kraken2_bvf(args.path5_mr, args.path6_ku2, args.path7_bracken, args.db_ku, args.itm_path, args.num_threads, args.batch_size, args.force)

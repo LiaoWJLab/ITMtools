@@ -47,6 +47,17 @@ def process_data_for_sample(sample_id, path2_fastp, path3_hr, path6_ku2, path5_m
 
 def get_data_summary(path2_fastp, path3_hr, path6_ku2, path5_mr, out_dir):
     """Process files for each sample and organize into a dataframe"""
+
+    print("   ")
+    print_colorful_message("#########################################################", "blue")
+    print_colorful_message("## Identifing Intratumoral Microbiome using ITMtools  ##", "cyan")
+    print_colorful_message(" If you encounter any issues, please report them at ", "cyan")
+    print_colorful_message(" https://github.com/LiaoWJLab/ITMtools/issues ", "cyan")
+    print_colorful_message("#########################################################", "blue")
+    print(" Author: Dongqiang Zeng, Qianqian Mao ")
+    print(" Email: interlaken@smu.edu.cn ")
+    print("   ")
+
     all_sample_data = []
     for file in os.listdir(path2_fastp):
         # Extract sample_id by removing suffixes like '_1.fastq.gz'
