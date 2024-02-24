@@ -61,10 +61,12 @@ def step4_extract_microbiome_reads(path3_hr, path4_ku1, path5_mr, itm_path, batc
     TID3 = 4751  # Fungi
 
     # Notify the user about using extract_kraken_reads.py from KrakenTools
-    print("Extracting microbiome reads using extract_kraken_reads.py from KrakenTools: https://github.com/jenniferlu717/KrakenTools")
+    print("Extracting microbiome reads using extract_kraken_reads.py from KrakenTools: ")
+    print("https://github.com/jenniferlu717/KrakenTools")
 
     # Get list of forward reads files
     fastq_files = [file for file in os.listdir(path3_hr) if file.endswith("_host_remove_R1.fastq.gz")]
+    # print(fastq_files)
     total_files = len(fastq_files)
     current_file = 0
     
@@ -82,7 +84,9 @@ def step4_extract_microbiome_reads(path3_hr, path4_ku1, path5_mr, itm_path, batc
         for fastq_r1 in batch_files:
             # Extract sample ID from the filename
             sample_id = fastq_r1.replace("_host_remove_R1.fastq.gz", "")
+
             # Construct paths to necessary files
+            fastq_r1 = os.path.join(path3_hr, f"{sample_id}_host_remove_R1.fastq.gz")
             fastq_r2 = os.path.join(path3_hr, f"{sample_id}_host_remove_R2.fastq.gz")
             report_file = os.path.join(path4_ku1, f"{sample_id}.kraken.report.txt")
             kraken_output = os.path.join(path4_ku1, f"{sample_id}.kraken.output.txt")
@@ -102,7 +106,7 @@ def step4_extract_microbiome_reads(path3_hr, path4_ku1, path5_mr, itm_path, batc
                 # Create a task complete file
                 open(task_complete, "w").close()
 
-    print("Microbiome reads extraction completed.")
+    print(">>>=== Microbiome reads extraction completed.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Step 4: Extract microbiome reads from Kraken2 output")
