@@ -86,6 +86,10 @@ def step4_extract_microbiome_reads(path3_hr, path4_ku1, path5_mr, itm_path, batc
     print_colorful_message("#########################################################", "blue")
     print("   ")
 
+    # Notify the user about using extract_kraken_reads.py from KrakenTools
+    print(" Extracting microbiome reads using extract_kraken_reads.py from KrakenTools: ")
+    print(" https://github.com/jenniferlu717/KrakenTools")
+
     # Create the output directory if it does not exist
     os.makedirs(path5_mr, exist_ok=True)
 

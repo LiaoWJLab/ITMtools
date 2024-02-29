@@ -2,9 +2,43 @@ import os
 import pandas as pd
 import argparse
 
+def print_colorful_message(message, color):
+    """
+    Print a colorful message to the console.
+
+    Args:
+        message (str): The message to be printed.
+        color (str): The color code to be applied. 
+                     'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'
+    """
+    colors = {
+        'red': '\033[91m',
+        'green': '\033[92m',
+        'yellow': '\033[93m',
+        'blue': '\033[94m',
+        'magenta': '\033[95m',
+        'cyan': '\033[96m',
+        'white': '\033[97m',
+    }
+    end_color = '\033[0m'
+    if color not in colors:
+        print("Invalid color. Please choose from 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'.")
+        return
+    colored_message = f"{colors[color]}{message}{end_color}"
+    print(colored_message)
+
+
 def get_file_size(filepath):
     """Get file size in MB"""
+    if not os.path.exists(filepath):  # 检查文件是否存在
+        raise FileNotFoundError(f"File '{filepath}' does not exist.")
+    
+    if not os.path.isfile(filepath):  # 检查路径是否指向一个文件
+        raise ValueError(f"'{filepath}' is not a valid file path.")
+    
+    # 获取文件大小并返回
     return round(os.path.getsize(filepath) / (1024 * 1024), 2)
+    
 
 def get_files_and_sizes(directory, suffix):
     """Get filenames and sizes for files with specified suffix in directory"""
@@ -50,7 +84,7 @@ def get_data_summary(path2_fastp, path3_hr, path6_ku2, path5_mr, out_dir):
 
     print("   ")
     print_colorful_message("#########################################################", "blue")
-    print_colorful_message("## Identifing Intratumoral Microbiome using ITMtools  ##", "cyan")
+    print_colorful_message(" ITMtools: Identifing Intratumoral Microbiome pipline", "cyan")
     print_colorful_message(" If you encounter any issues, please report them at ", "cyan")
     print_colorful_message(" https://github.com/LiaoWJLab/ITMtools/issues ", "cyan")
     print_colorful_message("#########################################################", "blue")
@@ -83,7 +117,7 @@ def get_data_summary(path2_fastp, path3_hr, path6_ku2, path5_mr, out_dir):
     print(df)
     
     # Save the dataframe to the output directory
-    output_file = os.path.join(out_dir, "sample_file_sizes.csv")
+    output_file = os.path.join(out_dir, "0-sample_file_sizes.csv")
     df.to_csv(output_file, index=False)
     print(f"Sample file sizes saved to: {output_file}")
 

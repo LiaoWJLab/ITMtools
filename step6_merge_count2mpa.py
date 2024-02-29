@@ -1,6 +1,32 @@
 import os
 import subprocess
 
+def print_colorful_message(message, color):
+    """
+    Print a colorful message to the console.
+
+    Args:
+        message (str): The message to be printed.
+        color (str): The color code to be applied. 
+                     'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'
+    """
+    colors = {
+        'red': '\033[91m',
+        'green': '\033[92m',
+        'yellow': '\033[93m',
+        'blue': '\033[94m',
+        'magenta': '\033[95m',
+        'cyan': '\033[96m',
+        'white': '\033[97m',
+    }
+    end_color = '\033[0m'
+    if color not in colors:
+        print("Invalid color. Please choose from 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'.")
+        return
+    colored_message = f"{colors[color]}{message}{end_color}"
+    print(colored_message)
+
+
 def step6_merge_count2mpa(path6_ku2, path8_mpa, itm_path):
     """
     Merge data to OTU and MPA formats.
@@ -43,18 +69,16 @@ def step6_merge_count2mpa(path6_ku2, path8_mpa, itm_path):
 
     # Process sample IDs
     for file in os.listdir(path6_ku2):
-        if file.lower().endswith(".kraken.mpa.txt"):
-            sample_id = file.replace(".kraken.mpa.txt", "")
+        if file.lower().endswith(".kraken.mpa.std.txt"):
+            sample_id = file.replace(".kraken.mpa.std.txt", "")
             with open(os.path.join(path8_mpa, "1-sample_id.txt"), "a") as f:
                 f.write(sample_id + "\n")
-    subprocess.run(["sort", "-u", os.path.join(path8_mpa, "1-sample_id.txt"), "-o",
-                    os.path.join(path8_mpa, "1-sample_id.txt")])
+    subprocess.run(["sort", "-u", os.path.join(path8_mpa, "1-sample_id.txt"), "-o", os.path.join(path8_mpa, "1-sample_id.txt")])
 
     # Generate OTU tables
     levels = ["p", "f", "g", "s"]
     for level in levels:
-        subprocess.run(["python3", os.path.join(itm_path, "itm_helper", "kraken2otu.py"), "--extension", "kraken.report.txt",
-                        "--inputfolder", path6_ku2, "--level", level, "--outdir", path8_mpa])
+        subprocess.run(["python3", os.path.join(itm_path, "itm_helper", "kraken2otu.py"), "--extension", "kraken.report.txt", "--inputfolder", path6_ku2, "--level", level, "--outdir", path8_mpa])
 
 if __name__ == "__main__":
     import argparse

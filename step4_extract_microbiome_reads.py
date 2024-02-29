@@ -106,7 +106,7 @@ def step4_extract_microbiome_reads(path3_hr, path4_ku1, path5_mr, itm_path, batc
                 # Create a task complete file
                 open(task_complete, "w").close()
 
-    print(">>>=== Microbiome reads extraction completed.")
+    print(">>>=== Microbiome reads extraction completed ")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Step 4: Extract microbiome reads from Kraken2 output")
