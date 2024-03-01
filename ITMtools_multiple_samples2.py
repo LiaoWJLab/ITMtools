@@ -58,6 +58,8 @@ def step2_remove_host_reads(sample_id, path2_fastp, path3_hr, db_bowtie2, num_th
     """
     # Create the output directory if it does not exist
     os.makedirs(path3_hr, exist_ok=True)
+
+    print(f" >>>== Processing sample: {sample_id}")
     forward_file = os.path.join(path2_fastp, f"{sample_id}{suffix1}")
     reverse_file = os.path.join(path2_fastp, f"{forward_file.replace(suffix1, '_2.fastq.gz')}")
     output = os.path.join(path3_hr, f"{sample_id}_host_remove")
@@ -271,7 +273,7 @@ def ITMtools_multiple_samples(path1_fastq, path2_fastp, path3_hr, path4_ku1, pat
 
             sample_list.append((sample_id, forward_file, reverse_file))
             random.shuffle(sample_list)
-
+            # print(sample_list)
     if batch:
         # Process all samples together
         # Step 1: Preprocess FASTQ files
