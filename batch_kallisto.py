@@ -14,6 +14,8 @@ def process_file(file, db_kallisto, path_fastq, out_kallisto, num_threads):
         out_kallisto (str): Output directory for Kallisto results.
         num_threads (int): Number of threads to use for Kallisto processing.
     """
+
+
     sample = os.path.basename(file).replace(".fastq.gz", "").replace("_1", "").replace("_2", "")
     if not (os.path.exists(os.path.join(out_kallisto, sample, "task.complete")) and
             os.path.exists(os.path.join(out_kallisto, sample, "abundance.tsv"))):
