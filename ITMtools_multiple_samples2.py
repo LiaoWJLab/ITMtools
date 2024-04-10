@@ -2,6 +2,7 @@ import os
 import subprocess
 import argparse
 import random
+import gzip
 
 def print_colorful_message(message, color):
     """
@@ -148,6 +149,14 @@ def step4_extract_microbiome_reads(sample_id, path3_hr, path4_ku1, path5_mr, itm
                     "-k", kraken_output, "-s1", fastq_r1, "-s2", fastq_r2, "-o", output_r1, "-o2", output_r2,
                     "-t", str(TID1), str(TID2), str(TID3), "--include-children", "-r", report_file,
                     "--include-parents"])
+    # Compress the extracted microbiome reads
+    with open(output_r1, 'rb') as f_in:
+        with gzip.open(output_r1 + '.gz', 'wb') as f_out:
+            f_out.writelines(f_in)
+    with open(output_r2, 'rb') as f_in:
+        with gzip.open(output_r2 + '.gz', 'wb') as f_out:
+            f_out.writelines(f_in)
+
     open(task_complete, "w").close()
 
 
@@ -167,8 +176,8 @@ def step5_kraken2_bvf(sample_id, path5_mr, path6_ku2, path7_bracken, db_ku, itm_
     """
     os.makedirs(path6_ku2, exist_ok=True)
     os.makedirs(path7_bracken, exist_ok=True)
-    faq_mr1 = os.path.join(path5_mr, f"{sample_id}_mr_1.fastq")
-    faq_mr2 = os.path.join(path5_mr, f"{sample_id}_mr_2.fastq")
+    faq_mr1 = os.path.join(path5_mr, f"{sample_id}_mr_1.fastq.gz")
+    faq_mr2 = os.path.join(path5_mr, f"{sample_id}_mr_2.fastq.gz")
     kraken_report = os.path.join(path6_ku2, f"{sample_id}.kraken.report.txt")
     kraken_out = os.path.join(path6_ku2, f"{sample_id}.kraken.output.txt")
 
@@ -291,18 +300,24 @@ def ITMtools_multiple_samples(path1_fastq, path2_fastp, path3_hr, path4_ku1, pat
         # Step 3: Perform taxonomic classification using Kraken2
         print_colorful_message(f">>> Step-3 Performing taxonomic classification using Kraken2...", "white")
         for sample_id, _, _ in sample_list:
+            print(f" >>>== Processing sample: {sample_id}")
+            print(" ")
             step3_kraken2(sample_id, path3_hr, path4_ku1, db_ku, itm_path, num_threads, force=force)
         print("  ")
 
         # Step 4: Extract microbiome reads
         print_colorful_message(f">>> Step-4 Extracting microbiome reads...", "white")
         for sample_id, _, _ in sample_list:
+            print(f" >>>== Processing sample: {sample_id}")
+            print(" ")
             step4_extract_microbiome_reads(sample_id, path3_hr, path4_ku1, path5_mr, itm_path, force=force)
         print("  ")
 
         # Step 5: Perform taxonomic classification using Kraken2 for report
         print_colorful_message(f">>> Step-5 Performing taxonomic classification using Kraken2 for bacterial, virus, and fungi...", "white")
         for sample_id, _, _ in sample_list:
+            print(f" >>>== Processing sample: {sample_id}")
+            print(" ")
             step5_kraken2_bvf(sample_id, path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_threads, force=force)
         print("  ")
     else:

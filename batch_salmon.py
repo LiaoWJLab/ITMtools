@@ -3,7 +3,7 @@ import random
 import subprocess
 from multiprocessing import Pool
 
-def process_sample(f1, path_out, index, suffix1):
+def process_sample(f1, path_out, index, suffix1, num_threads):
     """
     Process a single sample using Salmon for quantification.
 
@@ -30,7 +30,7 @@ def process_sample(f1, path_out, index, suffix1):
         print(f"Processing {sample_id}...")
 
         # Run Salmon command using subprocess
-        command = f"salmon quant -i {index} -l ISF --gcBias -1 {f1} -2 {f2} -p 32 -o {os.path.join(path_out, sample_id)}"
+        command = f"salmon quant -i {index} -l ISF --gcBias -1 {f1} -2 {f2} -p {num_threads} -o {os.path.join(path_out, sample_id)}"
         subprocess.run(command, shell=True, check=True)
 
         # Create task.complete file

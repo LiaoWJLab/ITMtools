@@ -3,6 +3,7 @@ import subprocess
 import argparse
 from multiprocessing import Pool
 import random
+import gzip
 
 def print_colorful_message(message, color):
     """
@@ -58,6 +59,18 @@ def extract_microbiome_reads(sample_id, fastq_r1, fastq_r2, kraken_output, outpu
     if process.returncode == 0:
         with open(os.path.join(path5_mr, f"{sample_id}.task_complete"), "w") as f:
             f.write("Task completed.")
+        # Compress mr_1.fastq to .gz format
+        with open(output_r1, 'rb') as f_in:
+            with gzip.open(output_r1 + '.gz', 'wb') as f_out:
+                f_out.writelines(f_in)
+        os.remove(output_r1)  # Remove the uncompressed file
+        
+        # Compress mr_2.fastq to .gz format
+        with open(output_r2, 'rb') as f_in:
+            with gzip.open(output_r2 + '.gz', 'wb') as f_out:
+                f_out.writelines(f_in)
+        os.remove(output_r2)  # Remove the uncompressed file
+
     else:
         print(f"Error occurred while processing sample {sample_id}.")
 
