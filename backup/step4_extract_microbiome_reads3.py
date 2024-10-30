@@ -50,12 +50,31 @@ def extract_microbiome_reads(sample_info):
     TID1 = 2  # Bacteria
     TID2 = 10239  # Virus
     TID3 = 4751  # Fungi
+    TID4 = 5794 # Protozoa
+    TID5 = 2157 # Archaea
+    TID6 = 9606 # Homo
 
     print(f"Running extract_kraken_reads.py for sample {sample_id}...")
+
+    # process = subprocess.Popen([
+    # "python", os.path.join(itm_path, "itm_helper", "extract_kraken_reads.py"),
+    # "-o", output_r1,
+    # "-o2", output_r2,
+    # "-k", kraken_output,
+    # "-s1", fastq_r1,
+    # "-s2", fastq_r2,
+    # "-t", str(TID1), str(TID2), str(TID3), str(TID4), str(TID5),
+    # "--include-children",
+    # "--include-parents",
+    # "-r", report_file,
+    # "--exclude", 9606  # exclude human
+    # ])
+
     process = subprocess.Popen(["python", os.path.join(itm_path, "itm_helper", "extract_kraken_reads.py"),
                                 "-k", kraken_output, "-s1", fastq_r1, "-s2", fastq_r2, "-o", output_r1, "-o2", output_r2,
-                                "-t", str(TID1), str(TID2), str(TID3), "--include-children", "-r", report_file,
+                                "-t", str(TID1), str(TID2), str(TID3), str(TID4), str(TID5), "--include-children", "-r", report_file,
                                 "--include-parents"])
+    
     process.wait()
     if process.returncode == 0:
         with open(task_complete_file, "w") as f:

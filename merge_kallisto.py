@@ -1,25 +1,25 @@
 import os
 import pandas as pd
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from joblib import Parallel, delayed
+import gzip
+import shutil
 
 def process_folder(folder_path, path):
     """
-    处理单个文件夹中的abundance.tsv文件。
+    Process the abundance.tsv file in a single folder.
 
-    参数:
-        folder_path (str): 文件夹的完整路径。
-        path (str): 基础路径，用于构造完整的文件路径。
+    Args:
+        folder_path (str): Full path to the folder.
+        path (str): Base path for constructing full file paths.
 
-    返回:
-        est_counts (DataFrame): 该文件夹的est_counts数据。
-        tpm (DataFrame): 该文件夹的tpm数据。
+    Returns:
+        est_counts (DataFrame): est_counts data for the folder.
+        tpm (DataFrame): tpm data for the folder.
     """
     folder = os.path.basename(folder_path)
-    # print(f"Processing folder: {folder}")  # 打印当前处理的文件夹名称
     file_path = os.path.join(folder_path, 'abundance.tsv')
 
-    # 初始化返回值
     est_counts, tpm = pd.DataFrame(), pd.DataFrame()
 
     if os.path.exists(file_path):
@@ -32,7 +32,21 @@ def process_folder(folder_path, path):
 
     return est_counts, tpm
 
-def merge_abundance_files(path, project, path_out):
+def merge_abundance_files(path, project, path_out, num_jobs=3):
+    """
+    Merge the abundance.tsv files in all folders in the given path and generate two merged files based on the project name.
+
+    Args:
+        path (str): Path containing all sample folders.
+        project (str): Project name for output files.
+        path_out (str): Output directory for merged files.
+        num_jobs (int): Number of jobs to use for processing.
+
+    Outputs:
+        Two files are generated:
+        - project_est_count.tsv: Merged est_counts data.
+        - project_tpm.tsv: Merged tpm data.
+    """
     if not os.path.exists(path) or not os.path.isdir(path):
         print("Error: The specified path does not exist or is not a directory.")
         return
@@ -41,34 +55,35 @@ def merge_abundance_files(path, project, path_out):
     merged_est_counts = pd.DataFrame(columns=['target_id'])
     merged_tpm = pd.DataFrame(columns=['target_id'])
 
-    with ThreadPoolExecutor() as executor:
-        futures = [executor.submit(process_folder, folder, path) for folder in folders]
-        for future in as_completed(futures):
-            est_counts, tpm = future.result()
-            if not est_counts.empty and not tpm.empty:
-                merged_est_counts = pd.merge(merged_est_counts, est_counts, on='target_id', how='outer')
-                merged_tpm = pd.merge(merged_tpm, tpm, on='target_id', how='outer')
+    results = Parallel(n_jobs=num_jobs)(delayed(process_folder)(folder, path) for folder in folders)
+
+    for est_counts, tpm in results:
+        if not est_counts.empty and not tpm.empty:
+            merged_est_counts = pd.merge(merged_est_counts, est_counts, on='target_id', how='outer')
+            merged_tpm = pd.merge(merged_tpm, tpm, on='target_id', how='outer')
 
     est_count_out_path = os.path.join(path_out, f'{project}_est_count.tsv')
     tpm_out_path = os.path.join(path_out, f'{project}_tpm.tsv')
     merged_est_counts.to_csv(est_count_out_path, sep='\t', index=False)
     merged_tpm.to_csv(tpm_out_path, sep='\t', index=False)
 
-    # 打印矩阵的头部、行数和列数
-    print("Merged est_counts head:")
-    print(merged_est_counts.head())
-    print("\nMerged tpm head:")
-    print(merged_tpm.head())
-    print(f"\nRows: {merged_est_counts.shape[0]}, Columns: {merged_est_counts.shape[1]} (est_counts)")
-    print(f"Rows: {merged_tpm.shape[0]}, Columns: {merged_tpm.shape[1]} (tpm)")
-
     print("Merge completed!")
+
+    # Compress the output files into gz format and remove the original files
+    with open(est_count_out_path, 'rb') as f_in, gzip.open(est_count_out_path + '.gz', 'wb') as f_out:
+         shutil.copyfileobj(f_in, f_out)
+    os.remove(est_count_out_path)
+
+    with open(tpm_out_path, 'rb') as f_in, gzip.open(tpm_out_path + '.gz', 'wb') as f_out:
+         shutil.copyfileobj(f_in, f_out)
+    os.remove(tpm_out_path)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Merge abundance files.")
     parser.add_argument("--path", type=str, help="Path containing all sample folders.")
     parser.add_argument("--project", type=str, help="Project name for output file.")
     parser.add_argument("--path_out", type=str, help="Output directory for merged files.")
+    parser.add_argument("--num_jobs", type=int, default=3, help="Number of jobs to use for processing.")
     args = parser.parse_args()
 
-    merge_abundance_files(args.path, args.project, args.path_out)
+    merge_abundance_files(args.path, args.project, args.path_out, args.num_jobs)

@@ -1,3 +1,5 @@
+
+
 import os
 import subprocess
 import random
@@ -31,30 +33,35 @@ def print_colorful_message(message, color):
     print(colored_message)
 
 
-def process_sample(file, path1_fastq, path2_fastp, num_threads, suffix1):
+def process_sample(file, path1_fastq, path2_fastp, num_threads, suffix1, se):
     if file.endswith(suffix1):
         forward_file = os.path.join(path1_fastq, file)
-        reverse_file = os.path.join(path1_fastq, file.replace(suffix1, "_2.fastq.gz"))
         sample_id = file.replace(suffix1, "")
         output_forward = os.path.join(path2_fastp, f"{sample_id}_1.fastq.gz")
-        output_reverse = os.path.join(path2_fastp, f"{sample_id}_2.fastq.gz")
         task_file = os.path.join(path2_fastp, f"{sample_id}.task.complete")
 
         if os.path.exists(output_forward) and os.path.exists(task_file):
             print(f"Skipped: {forward_file}")
-            print(f"Skipped: {reverse_file}")
             return
 
         print("   ")
         print(f">>>== Processing: {sample_id}")
-        subprocess.run(["fastp", "-i", forward_file, "-o", output_forward, "-I", reverse_file, "-O", output_reverse,
-                        "-Q", "--thread", str(num_threads), "--length_required", "50", "--n_base_limit", "6", "--compression", "6",
-                        "--html", f"{path2_fastp}/{sample_id}_fastp.html"])
 
-       
+        if se:
+            subprocess.run(["fastp", "-i", forward_file, "-o", output_forward, "-Q", "--thread", str(num_threads), "--length_required", "50", "--n_base_limit", "6", "--compression", "6", "--html", f"{path2_fastp}/{sample_id}_fastp.html"])
+        else:
+            reverse_file = os.path.join(path1_fastq, file.replace(suffix1, "_2.fastq.gz"))
+            output_reverse = os.path.join(path2_fastp, f"{sample_id}_2.fastq.gz")
+            subprocess.run(["fastp", "-i", forward_file, "-o", output_forward, "-I", reverse_file, "-O", output_reverse, "-Q", "--thread", str(num_threads), "--length_required", "50", "--n_base_limit", "6", "--compression", "6", "--html", f"{path2_fastp}/{sample_id}_fastp.html"])
+
+        # Create the task complete file
+        with open(task_file, 'w') as f:
+            f.write("Processing complete for " + sample_id)
+
+        print(f"Task complete file created for {sample_id}")
 
 
-def step1_fastq_qc(path1_fastq, path2_fastp, num_threads=8, suffix1="_1.fastq.gz", batch_size=5):
+def step1_fastq_qc(path1_fastq, path2_fastp, num_threads=8, suffix1="_1.fastq.gz", batch_size=5, se=False):
     """
     Preprocess FASTQ files using fastp.
 
@@ -64,6 +71,7 @@ def step1_fastq_qc(path1_fastq, path2_fastp, num_threads=8, suffix1="_1.fastq.gz
         num_threads (int): Number of threads for fastp. Default is 8.
         suffix1 (str): Suffix of the forward reads file. Default is "_1.fastq.gz".
         batch_size (int): Number of samples to process simultaneously. Default is 5.
+        se (bool): Whether the data is single-end sequencing. Default is False.
     """
 
     print("   ")
@@ -78,7 +86,7 @@ def step1_fastq_qc(path1_fastq, path2_fastp, num_threads=8, suffix1="_1.fastq.gz
     print("   ")
 
     print("   ")
-    print("### FASTQ files quality controal using fastp ###")
+    print("### FASTQ files quality control using fastp ###")
 
     # Create the output directory if it does not exist
     os.makedirs(path2_fastp, exist_ok=True)
@@ -87,7 +95,7 @@ def step1_fastq_qc(path1_fastq, path2_fastp, num_threads=8, suffix1="_1.fastq.gz
     total_files = len(fastq_files)
 
     with Pool(processes=batch_size) as pool:
-        pool.starmap(process_sample, [(file, path1_fastq, path2_fastp, num_threads, suffix1) for file in fastq_files])
+        pool.starmap(process_sample, [(file, path1_fastq, path2_fastp, num_threads, suffix1, se) for file in fastq_files])
 
 
 if __name__ == "__main__":
@@ -97,6 +105,7 @@ if __name__ == "__main__":
     parser.add_argument("--num_threads", type=int, default=8, help="Number of threads")
     parser.add_argument("--suffix1", type=str, default="_1.fastq.gz", help="Suffix of the forward reads file")
     parser.add_argument("--batch_size", type=int, default=5, help="Number of samples to process simultaneously")
+    parser.add_argument("--se", action='store_true', help="Single-end sequencing data")
     args = parser.parse_args()
 
-    step1_fastq_qc(args.path1_fastq, args.path2_fastp, args.num_threads, args.suffix1, args.batch_size)
+    step1_fastq_qc(args.path1_fastq, args.path2_fastp, args.num_threads, args.suffix1, args.batch_size, args.se)

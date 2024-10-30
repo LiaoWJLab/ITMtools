@@ -34,8 +34,8 @@ def rename_files(path, patterns, sufix=".fastq.gz"):
 if __name__ == "__main__":
     # Create an argument parser
     parser = argparse.ArgumentParser(description="Rename files by removing specified patterns from the filename.")
-    parser.add_argument("path", type=str, help="The directory containing the files to be renamed.")
-    parser.add_argument("patterns", nargs="+", type=str, help="A list of patterns to be removed from the filenames.")
+    parser.add_argument("--path", type=str, help="The directory containing the files to be renamed.")
+    parser.add_argument("--patterns", nargs="+", type=str, help="A list of patterns to be removed from the filenames.")
     parser.add_argument("--sufix", type=str, default=".fastq.gz", help="The suffix used to identify files. Default is '.fastq.gz'")
     args = parser.parse_args()
     

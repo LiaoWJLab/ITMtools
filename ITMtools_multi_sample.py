@@ -68,8 +68,11 @@ def step2_remove_host_reads(sample_id, path2_fastp, path3_hr, db_bowtie2, num_th
     output_R2 = f"{output}_R2.fastq.gz"
     task_file = os.path.join(path3_hr, f"{sample_id}.task.complete")
 
-    if not force and os.path.exists(output_R1) and os.path.exists(output_R2):
-        print(f"Skipped: {output_R1} and {output_R2} as they already exist.")
+    if not force and os.path.exists(output_R1) and os.path.exists(task_file):
+
+        print(f"Skipped: {output_R1}  and  {output_R2} , as they already exist.")
+        print(f"Skipped: {sample_id} , as task already complete.")
+
         return
 
     subprocess.run(["bowtie2", "-p", str(num_threads), "-x", db_bowtie2, "-1", forward_file, "-2", reverse_file,
@@ -99,8 +102,9 @@ def step3_kraken2(sample_id, path3_hr, path4_ku1, db_ku, itm_path, num_threads=8
     report = os.path.join(path4_ku1, f"{sample_id}.kraken.report.txt")
 
     report_std = os.path.join(path4_ku1, f"{sample_id}.kraken.report.std.txt")
+
     mpa_output = os.path.join(path4_ku1, f"{sample_id}.kraken.mpa.txt")
-    task_complete = os.path.join(path4_ku1, f"{sample_id}.task_complete")
+    task_complete = os.path.join(path4_ku1, f"{sample_id}.task.complete")
 
     if not force and os.path.exists(task_complete) and os.path.getsize(report_std) > 0:
         print(f"{report_std} already exists, skipping...")
@@ -132,6 +136,9 @@ def step4_extract_microbiome_reads(sample_id, path3_hr, path4_ku1, path5_mr, itm
     TID1 = 2  # Bacteria
     TID2 = 10239  # Virus
     TID3 = 4751  # Fungi
+    TID4 = 5794 # Protozoa
+    TID5 = 2157 # Archaea
+    TID6 = 9606 # Homo
 
     fastq_r1 = os.path.join(path3_hr, f"{sample_id}_host_remove_R1.fastq.gz")
     fastq_r2 = os.path.join(path3_hr, f"{sample_id}_host_remove_R2.fastq.gz")
@@ -139,7 +146,7 @@ def step4_extract_microbiome_reads(sample_id, path3_hr, path4_ku1, path5_mr, itm
     kraken_output = os.path.join(path4_ku1, f"{sample_id}.kraken.output.txt")
     output_r1 = os.path.join(path5_mr, f"{sample_id}_mr_1.fastq")
     output_r2 = os.path.join(path5_mr, f"{sample_id}_mr_2.fastq")
-    task_complete = os.path.join(path5_mr, f"{sample_id}.task_complete")
+    task_complete = os.path.join(path5_mr, f"{sample_id}.task.complete")
 
     if not force and os.path.exists(output_r1) and os.path.exists(task_complete):
         print(f"Skipping sample {sample_id} as result files already exist.")
@@ -147,20 +154,23 @@ def step4_extract_microbiome_reads(sample_id, path3_hr, path4_ku1, path5_mr, itm
 
     subprocess.run(["python", os.path.join(itm_path, "itm_helper", "extract_kraken_reads.py"),
                     "-k", kraken_output, "-s1", fastq_r1, "-s2", fastq_r2, "-o", output_r1, "-o2", output_r2,
-                    "-t", str(TID1), str(TID2), str(TID3), "--include-children", "-r", report_file,
+                    "-t", str(TID1), str(TID2), str(TID3), str(TID4), str(TID5), "--include-children", "-r", report_file,
                     "--include-parents"])
+
     # Compress the extracted microbiome reads
     with open(output_r1, 'rb') as f_in:
         with gzip.open(output_r1 + '.gz', 'wb') as f_out:
             f_out.writelines(f_in)
+    os.remove(output_r1)  # Remove original file
     with open(output_r2, 'rb') as f_in:
         with gzip.open(output_r2 + '.gz', 'wb') as f_out:
             f_out.writelines(f_in)
+    os.remove(output_r2)  # Remove original file
 
     open(task_complete, "w").close()
 
 
-def step5_kraken2_bvf(sample_id, path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_threads=8, force=False):
+def step5_kraken2Bracken(sample_id, path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_threads=8, force=False):
     """
     Perform taxonomic classification using Kraken2 for report.
 
@@ -192,9 +202,9 @@ def step5_kraken2_bvf(sample_id, path5_mr, path6_ku2, path7_bracken, db_ku, itm_
 
     subprocess.run(f"cut -f1-3,6-8 {kraken_report} > {report_std}", shell=True)
 
-
-    mpa_output = os.path.join(path6_ku2, f"{sample_id}.kraken.mpa.txt")
-    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "kreport2mpa.py"), "-r", kraken_report, "-o", mpa_output])
+    mpa_output_std = os.path.join(path6_ku2, f"{sample_id}.kraken.mpa.std.txt")
+    # mpa_output = os.path.join(path6_ku2, f"{sample_id}.kraken.mpa.txt")
+    subprocess.run(["python", os.path.join(itm_path, "itm_helper", "kreport2mpa.py"), "-r", kraken_report, "-o", mpa_output_std])
     
     krona_output = os.path.join(path6_ku2, f"{sample_id}.krona.txt")
     
@@ -247,9 +257,9 @@ def step5_kraken2_bvf(sample_id, path5_mr, path6_ku2, path7_bracken, db_ku, itm_
 
 
     # Mark task as complete
-    open(os.path.join(path6_ku2, f"{sample_id}.task_complete"), "w").close()
+    open(os.path.join(path6_ku2, f"{sample_id}.task.complete"), "w").close()
 
-def ITMtools_multiple_samples(path1_fastq, path2_fastp, path3_hr, path4_ku1, path5_mr, path6_ku2, path7_bracken, db_bowtie2, db_ku, itm_path, num_threads=8, suffix1="_1.fastq.gz", force=False, batch=False):
+def ITMtools_multiple_samples(db_bowtie2, db_ku, itm_path, path1_fastq, path2_fastp="./02-fastp", path3_hr="./03-hr", path4_ku1="./04-ku", path5_mr="./05-mr", path6_ku2="./06-ku2", path7_bracken="./07-bracken", num_threads=8, suffix1="_1.fastq.gz", force=False, batch=False):
     """
     Process all samples in a folder.
     """
@@ -277,8 +287,13 @@ def ITMtools_multiple_samples(path1_fastq, path2_fastp, path3_hr, path4_ku1, pat
 
             # Check if both forward and reverse files exist
             if not os.path.exists(forward_file) or not os.path.exists(reverse_file):
-                print_colorful_message(f"Skipping sample {sample_id} due to missing data.", "yellow")
+                print_colorful_message(f"  Skipping sample {sample_id} due to missing data.", "yellow")
                 continue
+
+                # Check if any files were found and added to the list
+            if not sample_list:
+               print_colorful_message("No valid sample files found. Please check the directory and file suffix.", "red")
+               return  # Optionally return or raise an exception if the workflow should not continue
 
             sample_list.append((sample_id, forward_file, reverse_file))
             random.shuffle(sample_list)
@@ -318,14 +333,14 @@ def ITMtools_multiple_samples(path1_fastq, path2_fastp, path3_hr, path4_ku1, pat
         for sample_id, _, _ in sample_list:
             print(f" >>>== Processing sample: {sample_id}")
             print(" ")
-            step5_kraken2_bvf(sample_id, path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_threads, force=force)
+            step5_kraken2Bracken(sample_id, path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_threads, force=force)
         print("  ")
     else:
         # Process each sample individually
         for sample_id, forward_file, reverse_file in sample_list:
             
             print("  ")
-            print_colorful_message(f">>>=== Processing sample {sample_id}", "red")
+            print_colorful_message(f">>>>>>>  Processing sample {sample_id}  <<<<<<<", "red")
             print("  ")
             # Step 1: Preprocess FASTQ files
             print_colorful_message(f">>> Step-1 Preprocessing FASTQ files for sample {sample_id}...", "white")
@@ -348,31 +363,32 @@ def ITMtools_multiple_samples(path1_fastq, path2_fastp, path3_hr, path4_ku1, pat
             print("  ")
 
             # Step 5: Perform taxonomic classification using Kraken2 for report
-            print_colorful_message(f">>> Step-5 Performing taxonomic classification using Kraken2 for bacterial, virus, and fungi for sample {sample_id}...", "white")
-            step5_kraken2_bvf(sample_id, path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_threads, force=force)
+            print_colorful_message(f">>> Step-5 Performing taxonomic classification of microbiome using Kraken2 for sample {sample_id}...", "white")
+            step5_kraken2Bracken(sample_id, path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_threads, force=force)
             print("  ")
             
-            print_colorful_message(f">>>=== Finished processing sample {sample_id}", "white")
+            print_colorful_message(f"======= Finished processing sample {sample_id} =======", "white")
             print("  ")
             print("  ")
             print("  ")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Intratumoral Microbiome Analysis Pipeline")
-    parser.add_argument("--path1_fastq", help="Path to the folder containing raw FASTQ files.")
-    parser.add_argument("--path2_fastp", help="Path to preprocessed FASTQ files.")
-    parser.add_argument("--path3_hr", help="Path to host removed FASTQ files.")
-    parser.add_argument("--path4_ku1", help="Path to Kraken2 output.")
-    parser.add_argument("--path5_mr", help="Path to microbiome reads extracted from Kraken2 output.")
-    parser.add_argument("--path6_ku2", help="Path to Kraken2 output for report.")
-    parser.add_argument("--path7_bracken", help="Path to Bracken output.")
     parser.add_argument("--db_bowtie2", help="Path to Bowtie2 database.")
     parser.add_argument("--db_ku", help="Path to Kraken2 database.")
     parser.add_argument("--itm_path", help="Path to the Intratumoral Microbiome Analysis Toolkit.")
-    parser.add_argument("--num_threads", type=int, default=8, help="Number of threads. Default is 8.")
+    parser.add_argument("--path1_fastq", help="Path to the folder containing raw FASTQ files.")
+    parser.add_argument("--path2_fastp", default="./02-fastp", help="Path to preprocessed FASTQ files. Default is './02-fastp'.")
+    parser.add_argument("--path3_hr", default="./03-hr", help="Path to host removed FASTQ files. Default is './03-hr'.")
+    parser.add_argument("--path4_ku1", default="./04-ku", help="Path to Kraken2 output. Default is './04-ku'.")
+    parser.add_argument("--path5_mr", default="./05-mr", help="Path to microbiome reads extracted from Kraken2 output. Default is './05-mr'.")
+    parser.add_argument("--path6_ku2", default="./06-ku2", help="Path to Kraken2 output for report. Default is './06-ku2'.")
+    parser.add_argument("--path7_bracken", default="./07-bracken", help="Path to Bracken output. Default is './07-bracken'.")
+    parser.add_argument("--num_threads", type=int, default=8, help="Number of threads to run all steps. Default is 8.")
     parser.add_argument("--suffix1", default="_1.fastq.gz", help="Suffix of the forward reads file. Default is '_1.fastq.gz'.")
     parser.add_argument("--force", action="store_true", help="Force execution of all steps even if the output files exist. Default is False.")
     parser.add_argument("--batch", action="store_true", help="Process all samples together.")
     args = parser.parse_args()
 
-    ITMtools_multiple_samples(args.path1_fastq, args.path2_fastp, args.path3_hr, args.path4_ku1, args.path5_mr, args.path6_ku2, args.path7_bracken, args.db_bowtie2, args.db_ku, args.itm_path, args.num_threads, args.suffix1, args.force, args.batch)
+
+    ITMtools_multiple_samples(args.db_bowtie2, args.db_ku, args.itm_path, args.path1_fastq, args.path2_fastp, args.path3_hr, args.path4_ku1, args.path5_mr, args.path6_ku2, args.path7_bracken,  args.num_threads, args.suffix1, args.force, args.batch)

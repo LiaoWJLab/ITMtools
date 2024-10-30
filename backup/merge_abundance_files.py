@@ -1,79 +1,86 @@
 import os
 import pandas as pd
 import argparse
+import gzip
 
 def merge_abundance_files(path, project, path_out):
     """
-    合并给定路径下所有文件夹中的abundance.tsv文件，并根据项目名称生成两个合并后的文件。
+    Merge abundance.tsv files from all folders in the given path and generate two merged files based on the project name.
 
-    参数:
-        path (str): 包含所有样本文件夹的路径。
-        project (str): 项目名称，用于生成输出文件的名称。
-        path_out (str): 输出文件的路径。
+    Args:
+        path (str): Path containing all sample folders.
+        project (str): Project name used to generate output file names.
+        path_out (str): Path for the output files.
 
-    输出:
-        生成两个文件:
-        - project_est_count.tsv: 合并后的est_counts数据。
-        - project_tpm.tsv: 合并后的tpm数据。
+    Outputs:
+        Generates two files:
+        - project_est_count.tsv: Merged est_counts data.
+        - project_tpm.tsv: Merged tpm data.
     """
 
-        # 检查路径是否存在
+    # Check if path exists
     if not os.path.exists(path):
         print("Error: The specified path does not exist.")
         return
 
-    # 检查路径是否为目录
+    # Check if path is a directory
     if not os.path.isdir(path):
         print("Error: The specified path is not a directory.")
         return
 
-    # 获取当前路径下的所有文件夹
+    # Get all folders in the current path
     folders = [f for f in os.listdir(path) if os.path.isdir(os.path.join(path, f))]
 
-    # 创建空的DataFrame用于存储合并后的数据
+    # Create empty DataFrames to store merged data
     merged_est_counts = pd.DataFrame(columns=['target_id'])
     merged_tpm = pd.DataFrame(columns=['target_id'])
 
-    # 遍历每个文件夹
+    # Iterate over each folder
     for folder in folders:
-        print(f"Merging folder: {folder}")  # 打印当前合并的文件夹名称
-        # 构造文件路径
+        print(f"Merging folder: {folder}")  # Print the current folder being merged
+        # Construct the file path
         file_path = os.path.join(path, folder, 'abundance.tsv')
-        
-        # 检查文件是否存在
+
+        # Check if the file exists
         if os.path.exists(file_path):
-            # 读取文件
+            # Read the file
             data = pd.read_csv(file_path, sep='\t')
 
-            # 打印头部内容
+            # Print the head of the data
             print(data.head())
 
-            # 检查数据中是否存在 'target_id' 列
+            # Check if 'target_id' column exists in the data
             if 'target_id' not in data.columns:
                 print(f"Warning: 'target_id' column not found in abundance.tsv file in folder {folder}. Skipping.")
                 continue
-            
-            # 提取所需的列
+
+            # Extract the required columns
             est_counts = data[['target_id', 'est_counts']].rename(columns={'est_counts': folder})
             tpm = data[['target_id', 'tpm']].rename(columns={'tpm': folder})
 
-            # 合并数据到相应的DataFrame
+            # Merge the data into the respective DataFrames
             merged_est_counts = pd.merge(merged_est_counts, est_counts, on='target_id', how='outer')
             merged_tpm = pd.merge(merged_tpm, tpm, on='target_id', how='outer')
 
-    # 构造输出文件的路径
+    # Construct the output file paths
     est_count_out_path = os.path.join(path_out, f'{project}_est_count.tsv')
     tpm_out_path = os.path.join(path_out, f'{project}_tpm.tsv')
 
-    # 将合并后的数据写入文件
+    # Write the merged data to files
     merged_est_counts.to_csv(est_count_out_path, sep='\t', index=False)
     merged_tpm.to_csv(tpm_out_path, sep='\t', index=False)
 
-    print("Merge completed!")  # 打印合并完成信息
+    # Compress the output files to gz format
+    with open(est_count_out_path, 'rb') as f_in, gzip.open(est_count_out_path + '.gz', 'wb') as f_out:
+        shutil.copyfileobj(f_in, f_out)
+    with open(tpm_out_path, 'rb') as f_in, gzip.open(tpm_out_path + '.gz', 'wb') as f_out:
+        shutil.copyfileobj(f_in, f_out)
+
+    print(">>>== Merge completed!")  # Print merge completion message
 
 def parse_arguments_and_run():
     """
-    解析命令行参数并调用主函数。
+    Parse command line arguments and call the main function.
     """
     parser = argparse.ArgumentParser(description="Merge abundance files.")
     parser.add_argument("--path", type=str, help="Path containing all sample folders.")
@@ -81,7 +88,7 @@ def parse_arguments_and_run():
     parser.add_argument("--path_out", type=str, help="Output directory for merged files.")
     args = parser.parse_args()
 
-    # 调用主函数
+    # Call the main function
     merge_abundance_files(args.path, args.project, args.path_out)
 
 if __name__ == "__main__":

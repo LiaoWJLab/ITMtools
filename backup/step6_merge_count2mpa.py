@@ -1,5 +1,6 @@
 import os
 import subprocess
+import pandas as pd
 
 def print_colorful_message(message, color):
     """
@@ -27,7 +28,7 @@ def print_colorful_message(message, color):
     print(colored_message)
 
 
-def step6_merge_count2mpa(path6_ku2, path8_mpa, itm_path):
+def step6_merge_itm_results(path6_ku2, path8_mpa, itm_path):
     """
     Merge data to OTU and MPA formats.
 
@@ -42,7 +43,6 @@ def step6_merge_count2mpa(path6_ku2, path8_mpa, itm_path):
     # Create output directories if they do not exist
     os.makedirs(path8_mpa, exist_ok=True)
 
-
     print("   ")
     print_colorful_message("#########################################################", "blue")
     print_colorful_message(" ITMtools: Identifing Intratumoral Microbiome pipeline ", "cyan")
@@ -54,31 +54,82 @@ def step6_merge_count2mpa(path6_ku2, path8_mpa, itm_path):
     print_colorful_message("#########################################################", "blue")
     print("   ")
 
-
     # Combine standard MPA files
-    mpa_std_files = [file for file in os.listdir(path6_ku2) if file.lower().endswith("mpa.std.txt")]
+    mpa_std_files = [file for file in os.listdir(path6_ku2) if file.lower().endswith("mpa.std.txt") and os.path.getsize(os.path.join(path6_ku2, file)) > 0]
     if mpa_std_files:
         subprocess.run(["python", os.path.join(itm_path, "itm_helper", "combine_mpa.py"), "-i"] + [os.path.join(path6_ku2, file) for file in mpa_std_files] +
-                       ["-o", os.path.join(path8_mpa, "2-combine_mpa_std.txt")])
+                       ["-o", os.path.join(path8_mpa, "1-combine_mpa_std.txt")])
+
+        # Update column names
+        update_mpa_column_names(os.path.join(path8_mpa, "1-combine_mpa_std.txt"), mpa_std_files)
 
     # Combine non-standard MPA files
-    mpa_files = [file for file in os.listdir(path6_ku2) if file.lower().endswith("mpa.txt")]
+    mpa_files = [file for file in os.listdir(path6_ku2) if file.lower().endswith("mpa.txt") and os.path.getsize(os.path.join(path6_ku2, file)) > 0]
     if mpa_files:
         subprocess.run(["python", os.path.join(itm_path, "itm_helper", "combine_mpa.py"), "-i"] + [os.path.join(path6_ku2, file) for file in mpa_files] +
                        ["-o", os.path.join(path8_mpa, "1-combine_mpa.txt")])
 
+        # Update column names
+        update_mpa_column_names(os.path.join(path8_mpa, "1-combine_mpa.txt"), mpa_files)
+
     # Process sample IDs
-    for file in os.listdir(path6_ku2):
-        if file.lower().endswith(".kraken.mpa.std.txt"):
-            sample_id = file.replace(".kraken.mpa.std.txt", "")
-            with open(os.path.join(path8_mpa, "1-sample_id.txt"), "a") as f:
-                f.write(sample_id + "\n")
-    subprocess.run(["sort", "-u", os.path.join(path8_mpa, "1-sample_id.txt"), "-o", os.path.join(path8_mpa, "1-sample_id.txt")])
+    sample_ids = [file.replace(".kraken.mpa.std.txt", "") for file in mpa_std_files]
 
     # Generate OTU tables
     levels = ["p", "f", "g", "s"]
     for level in levels:
-        subprocess.run(["python3", os.path.join(itm_path, "itm_helper", "kraken2otu.py"), "--extension", "kraken.report.txt", "--inputfolder", path6_ku2, "--level", level, "--outdir", path8_mpa])
+        empty_files = check_empty_files(path6_ku2)
+        if empty_files:
+            print_colorful_message(f"Warning: The following files are empty and will be deleted: {empty_files}", "yellow")
+            for empty_file in empty_files:
+                os.remove(empty_file)
+        subprocess.run(["python3", os.path.join(itm_path, "itm_helper", "kraken2otu.py"), "--extension", "kraken.report.txt", "--inputfolder", path6_ku2, "--level", level, "--outdir", path8_mpa], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def update_mpa_column_names(file_path, mpa_files):
+    """
+    Update column names in MPA files with sample IDs.
+
+    Args:
+        file_path (str): Path to the MPA file.
+        mpa_files (list): List of MPA files used for column names.
+    """
+    # Read the MPA file
+    df = pd.read_csv(file_path, sep='\t')
+
+    # Update column names
+    sample_ids = [file.replace(".kraken.mpa.std.txt", "") for file in mpa_files]
+    updated_column_names = ["TaxonID"] + sample_ids
+
+    # Check if the number of new columns matches the number of existing columns
+    if len(updated_column_names) != len(df.columns):
+        print("Number of new columns does not match the number of existing columns.")
+        return
+
+    # Write updated column names back to the file
+    df.columns = updated_column_names
+    df.to_csv(file_path, sep='\t', index=False)
+    # Print the head of the dataframe
+    print(df.head())
+
+def check_empty_files(path):
+    """
+    Check for empty files with the suffix 'kraken.report.txt' in a directory.
+
+    Args:
+        path (str): Path to the directory.
+
+    Returns:
+        List of empty files.
+    """
+    empty_files = []
+    for file in os.listdir(path):
+        file_path = os.path.join(path, file)
+        if file.endswith("kraken.report.txt") and os.path.getsize(file_path) == 0:
+            print(f">>>== Empty file found: {file_path}. This file will be deleted.")
+            empty_files.append(file_path)
+    return empty_files
+
+
 
 if __name__ == "__main__":
     import argparse
@@ -89,4 +140,4 @@ if __name__ == "__main__":
     parser.add_argument("--itm_path", type=str, help="Path to ITMtools")
     args = parser.parse_args()
 
-    step6_merge_count2mpa(args.path6_ku2, args.path8_mpa, args.itm_path)
+    step6_merge_itm_results(args.path6_ku2, args.path8_mpa, args.itm_path)

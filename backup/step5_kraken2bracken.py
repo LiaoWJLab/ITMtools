@@ -29,7 +29,7 @@ def print_colorful_message(message, color):
     print(colored_message)
     
 
-def step5_kraken2_bvf(path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_threads=8, batch_size=1, force=False):
+def step5_kraken2bracken(path5_mr, path6_ku2, path7_bracken, db_ku, itm_path, num_threads=8, batch_size=1, force=False):
     """
     Perform taxonomic classification using Kraken2 for report.
     
@@ -145,4 +145,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # Call the function with provided arguments
-    step5_kraken2_bvf(args.path5_mr, args.path6_ku2, args.path7_bracken, args.db_ku, args.itm_path, args.num_threads, args.batch_size, args.force)
+    step5_kraken2bracken(args.path5_mr, args.path6_ku2, args.path7_bracken, args.db_ku, args.itm_path, args.num_threads, args.batch_size, args.force)

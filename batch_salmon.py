@@ -12,6 +12,7 @@ def process_sample(f1, path_out, index, suffix1, num_threads):
         path_out (str): Output directory for Salmon results.
         index (str): Path to Salmon index file.
         suffix1 (str): Suffix for the first FASTQ file.
+        num_threads (int): Number of threads to use for Salmon processing.
     """
     # Build corresponding _2.fastq.gz filename
     f2 = f1.replace(suffix1, "_2.fastq.gz")
@@ -65,7 +66,7 @@ def process_samples(path_fq, path_out, index, suffix1="_1.fastq.gz", batch_size=
 
         # Process batch of files using multiprocessing
         with Pool(processes=batch_size) as pool:
-            pool.starmap(process_sample, [(f1, path_out, index, suffix1) for f1 in batch_files])
+            pool.starmap(process_sample, [(f1, path_out, index, suffix1, num_threads) for f1 in batch_files])
 
         # Increment batch index
         batch_index += batch_size
